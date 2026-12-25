@@ -62,7 +62,7 @@ void M5PM1Sensor::update() {
   if (ok) {
     this->publish_state(value);
   } else {
-    ESP_LOGW(TAG, "'%s': read failed", this->get_name().c_str());
+    ESP_LOGW(TAG, "'%s': read failed", M5PM1_LOG_NAME(this));
     this->publish_state(NAN);
   }
 }

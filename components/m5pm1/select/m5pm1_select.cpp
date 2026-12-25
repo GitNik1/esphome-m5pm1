@@ -11,7 +11,7 @@ void M5PM1I2CSpeedSelect::control(const std::string &value) {
   if (this->parent_->switch_i2c_speed_400k(fast))
     this->publish_state(value);
   else
-    ESP_LOGW(TAG, "'%s': write failed", this->get_name().c_str());
+    ESP_LOGW(TAG, "'%s': write failed", M5PM1_LOG_NAME(this));
 }
 
 void M5PM1I2CSpeedSelect::dump_config() { LOG_SELECT("", "M5PM1 I2C Speed", this); }

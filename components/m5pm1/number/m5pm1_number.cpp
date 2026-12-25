@@ -22,7 +22,7 @@ void M5PM1Number::control(float value) {
   if (ok)
     this->publish_state(value);
   else
-    ESP_LOGW(TAG, "'%s': write failed", this->get_name().c_str());
+    ESP_LOGW(TAG, "'%s': write failed", M5PM1_LOG_NAME(this));
 }
 
 void M5PM1Number::dump_config() { LOG_NUMBER("", "M5PM1 Number", this); }

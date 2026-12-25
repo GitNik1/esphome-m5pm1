@@ -80,7 +80,7 @@ void M5PM1Switch::write_state(bool state) {
   if (ok)
     this->publish_state(state);
   else
-    ESP_LOGW(TAG, "'%s': write failed", this->get_name().c_str());
+    ESP_LOGW(TAG, "'%s': write failed", M5PM1_LOG_NAME(this));
 }
 
 void M5PM1Switch::dump_config() { LOG_SWITCH("", "M5PM1 Switch", this); }

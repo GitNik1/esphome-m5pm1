@@ -125,11 +125,10 @@ bool M5PM1Component::read_adc(AdcChannel channel, uint16_t *value) {
 // Power source
 // ============================================================================
 
-bool M5PM1Component::get_power_source(PowerSource *src) {
-  uint8_t val = 0;
-  if (!this->read_reg(REG_PWR_SRC, &val))
+bool M5PM1Component::get_power_source(uint8_t *flags) {
+  if (!this->read_reg(REG_PWR_SRC, flags))
     return false;
-  *src = (PowerSource) (val & 0x07);
+  *flags &= PWR_SRC_5VIN | PWR_SRC_5VINOUT | PWR_SRC_BAT;
   return true;
 }
 

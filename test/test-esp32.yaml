@@ -189,3 +189,25 @@ interval:
       - output.set_level:
           id: pwm0
           level: 50%
+
+# --- the same actions with arguments: play() then receives the parameters ---
+script:
+  - id: pm1_actions_with_args
+    parameters:
+      value: int
+    then:
+      - m5pm1.shutdown: pmic
+      - m5pm1.reboot: pmic
+      - m5pm1.feed_watchdog: pmic
+      - m5pm1.enter_download_mode: pmic
+      - m5pm1.set_timer:
+          id: pmic
+          seconds: !lambda "return value;"
+          action: power_on
+      - m5pm1.set_battery_lvp:
+          id: pmic
+          millivolts: !lambda "return value;"
+      - m5pm1.aw8737a_pulse:
+          id: pmic
+          pin: !lambda "return value;"
+          pulses: !lambda "return value;"

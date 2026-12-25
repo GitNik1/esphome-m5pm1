@@ -82,12 +82,13 @@ sensor:
 
 ### `binary_sensor`
 
-`type: button` (power-button state) or `type: external_power` (true when powered
-from 5VIN or 5VINOUT rather than battery).
+`type: button` (power-button state) or `type: external_power` (true while 5VIN or
+5VINOUT supplies power, whether or not a battery is connected).
 
 ### `text_sensor`
 
-`type: power_source` (`5VIN` / `5VINOUT` / `Battery` / `Unknown`) or
+`type: power_source` (`5VIN` / `5VINOUT` / `Battery` / `Unknown`; an external input
+takes precedence over the battery) or
 `type: wake_source` (comma-separated list of the last wake reasons).
 
 ### `switch`
@@ -184,6 +185,9 @@ on_...:
 - The internal temperature sensor reports **whole degrees Celsius**, despite the
   vendor header documenting 0.1 °C units. Confirmed on hardware against a
   reference sensor (PM1 reported 31 °C at 30.7 °C ambient).
+- The power-source register is a **bitmap**, although the vendor header documents
+  it as a number. Confirmed on hardware: it reads `0x05` (5VIN + battery) on USB
+  with a battery and `0x04` on battery alone.
 - Hardware validation is **in progress**: battery voltage and chip temperature
   are verified on a real PM1; the remaining functions are CI-compile-tested only.
   Feedback from hardware is welcome.

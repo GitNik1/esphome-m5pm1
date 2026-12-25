@@ -6,24 +6,22 @@ namespace m5pm1 {
 
 static const char *const TAG = "m5pm1.text_sensor";
 
-static const char *power_source_to_string(PowerSource src) {
-  switch (src) {
-    case PWR_SRC_5VIN:
-      return "5VIN";
-    case PWR_SRC_5VINOUT:
-      return "5VINOUT";
-    case PWR_SRC_BAT:
-      return "Battery";
-    default:
-      return "Unknown";
-  }
+// Several sources can be valid at once: an external input wins over the battery.
+static const char *power_source_to_string(uint8_t flags) {
+  if (flags & PWR_SRC_5VIN)
+    return "5VIN";
+  if (flags & PWR_SRC_5VINOUT)
+    return "5VINOUT";
+  if (flags & PWR_SRC_BAT)
+    return "Battery";
+  return "Unknown";
 }
 
 void M5PM1TextSensor::update() {
   if (this->type_ == TEXT_POWER_SOURCE) {
-    PowerSource src;
-    if (this->parent_->get_power_source(&src))
-      this->publish_state(power_source_to_string(src));
+    uint8_t flags = 0;
+    if (this->parent_->get_power_source(&flags))
+      this->publish_state(power_source_to_string(flags));
   } else {  // TEXT_WAKE_SOURCE
     uint8_t flags = 0;
     if (!this->parent_->get_wake_source(&flags))
