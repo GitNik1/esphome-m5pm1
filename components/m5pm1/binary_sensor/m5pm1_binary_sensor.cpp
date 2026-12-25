@@ -12,9 +12,9 @@ void M5PM1BinarySensor::update() {
     if (this->parent_->btn_get_state(&pressed))
       this->publish_state(pressed);
   } else {  // BINARY_EXTERNAL_POWER
-    PowerSource src;
-    if (this->parent_->get_power_source(&src))
-      this->publish_state(src == PWR_SRC_5VIN || src == PWR_SRC_5VINOUT);
+    uint8_t flags = 0;
+    if (this->parent_->get_power_source(&flags))
+      this->publish_state((flags & (PWR_SRC_5VIN | PWR_SRC_5VINOUT)) != 0);
   }
 }
 

@@ -22,6 +22,19 @@ external_components:
     components: [m5pm1]
 ```
 
+**All platforms are optional.** Each one lives in its own sub-package
+(`components/m5pm1/<platform>/`), so ESPHome only copies and compiles the C++ for
+the platforms you actually use — a config with just the `m5pm1:` hub does not pull
+in `light`, `select`, `number`, … . This is verified in CI by
+`test/test-esp32-minimal.yaml`.
+
+```
+components/m5pm1/
+├── __init__.py, m5pm1.{h,cpp}   # hub (needs only i2c) + GPIO expander pin + actions
+├── sensor/  binary_sensor/  text_sensor/
+├── switch/  output/  number/  button/  select/  light/
+```
+
 ## Hub
 
 ```yaml
@@ -51,7 +64,7 @@ m5pm1:
 | `vin_voltage`        | V    | VIN (USB/DC) voltage                    |
 | `vinout_voltage`     | V    | 5VINOUT bidirectional port voltage      |
 | `reference_voltage`  | V    | internal reference                      |
-| `temperature`        | °C   | internal chip temperature               |
+| `temperature`        | °C   | internal chip temperature (1 °C resolution) |
 | `adc1`               | —    | ADC on GPIO1 (12-bit raw, routes GPIO1) |
 | `adc2`               | —    | ADC on GPIO2 (12-bit raw, routes GPIO2) |
 | `watchdog_count`     | s    | current watchdog countdown              |
@@ -69,12 +82,13 @@ sensor:
 
 ### `binary_sensor`
 
-`type: button` (power-button state) or `type: external_power` (true when powered
-from 5VIN or 5VINOUT rather than battery).
+`type: button` (power-button state) or `type: external_power` (true while 5VIN or
+5VINOUT supplies power, whether or not a battery is connected).
 
 ### `text_sensor`
 
-`type: power_source` (`5VIN` / `5VINOUT` / `Battery` / `Unknown`) or
+`type: power_source` (`5VIN` / `5VINOUT` / `Battery` / `Unknown`; an external input
+takes precedence over the battery) or
 `type: wake_source` (comma-separated list of the last wake reasons).
 
 ### `switch`
@@ -168,8 +182,15 @@ on_...:
   (ADC/PWM/NeoPixel) is done automatically by the relevant platform.
 - Switching the PMIC I²C speed to 400 kHz only sets the chip-side bit; set the
   actual bus speed in the `i2c:` block (`frequency: 400kHz`).
-- Hardware-tested: **pending** — validated so far via CI compile only. Feedback
-  from real M5Stack PM1 hardware is welcome.
+- The internal temperature sensor reports **whole degrees Celsius**, despite the
+  vendor header documenting 0.1 °C units. Confirmed on hardware against a
+  reference sensor (PM1 reported 31 °C at 30.7 °C ambient).
+- The power-source register is a **bitmap**, although the vendor header documents
+  it as a number. Confirmed on hardware: it reads `0x05` (5VIN + battery) on USB
+  with a battery and `0x04` on battery alone.
+- Hardware validation is **in progress**: battery voltage and chip temperature
+  are verified on a real PM1; the remaining functions are CI-compile-tested only.
+  Feedback from hardware is welcome.
 
 ## License
 

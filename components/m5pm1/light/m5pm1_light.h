@@ -1,9 +1,10 @@
 #pragma once
 
 #include "esphome/core/component.h"
+#include "esphome/core/version.h"
 #include "esphome/components/light/addressable_light.h"
 #include "esphome/components/light/light_output.h"
-#include "m5pm1.h"
+#include "esphome/components/m5pm1/m5pm1.h"
 
 namespace esphome {
 namespace m5pm1 {
@@ -32,7 +33,12 @@ class M5PM1Light : public light::AddressableLight {
   void set_num_leds(uint16_t num_leds) { this->num_leds_ = num_leds; }
 
  protected:
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 11, 0)
+  // Maps the pixel views onto buf_/effect_data_; hooked up in setup() once both are allocated
+  light::CorrectedBufferColorAccessor internal_accessor_;
+#else
   light::ESPColorView get_view_internal(int32_t index) const override;
+#endif
 
   M5PM1Component *parent_;
   uint16_t num_leds_{1};

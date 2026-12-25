@@ -2,7 +2,15 @@
 
 #include "esphome/core/component.h"
 #include "esphome/core/hal.h"
+#include "esphome/core/version.h"
 #include "esphome/components/i2c/i2c.h"
+
+// Name of an entity as a "%s" log argument; get_name() is deprecated since ESPHome 2026.11
+#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 11, 0)
+#define M5PM1_LOG_NAME(entity) LOG_STR_ARG((entity)->get_log_name())
+#else
+#define M5PM1_LOG_NAME(entity) (entity)->get_name().c_str()
+#endif
 
 namespace esphome {
 namespace m5pm1 {
@@ -21,7 +29,7 @@ static const uint8_t REG_HW_REV = 0x02;
 static const uint8_t REG_SW_REV = 0x03;
 
 // Power status
-static const uint8_t REG_PWR_SRC = 0x04;   // [2:0] 0=5VIN 1=5VINOUT 2=BAT
+static const uint8_t REG_PWR_SRC = 0x04;   // [2]BAT [1]5VINOUT [0]5VIN valid
 static const uint8_t REG_WAKE_SRC = 0x05;  // [6:0] wake flags (write 0 to clear)
 
 // Power configuration
@@ -112,17 +120,22 @@ static const uint8_t MAX_LED_COUNT = 32;
 // Enumerations mirroring the vendor API
 // ============================================================================
 
+// Bits of REG_PWR_SRC; several sources can be valid at once. NOTE: the vendor
+// driver decodes the register as a number (0/1/2), but the datasheet defines a
+// bitmap, and real PM1 hardware reads 0x05 on USB with a battery, 0x04 without USB.
 enum PowerSource : uint8_t {
-  PWR_SRC_5VIN = 0,
-  PWR_SRC_5VINOUT = 1,
-  PWR_SRC_BAT = 2,
-  PWR_SRC_UNKNOWN = 3,
+  PWR_SRC_5VIN = 1 << 0,
+  PWR_SRC_5VINOUT = 1 << 1,  // stays 0 while the 5 V boost is enabled
+  PWR_SRC_BAT = 1 << 2,
 };
 
 enum AdcChannel : uint8_t {
   ADC_CH_1 = 1,     // GPIO1
   ADC_CH_2 = 2,     // GPIO2
-  ADC_CH_TEMP = 6,  // internal temperature (0.1 °C)
+  // Internal temperature sensor. NOTE: the vendor header documents this as
+  // 0.1 °C units ("250 means 25.0°C"), but real PM1 hardware returns whole
+  // degrees Celsius (verified against a reference sensor: raw 31 at ~30.7 °C).
+  ADC_CH_TEMP = 6,
 };
 
 enum GpioFunc : uint8_t {
@@ -200,10 +213,12 @@ class M5PM1Component : public Component, public i2c::I2CDevice {
   bool read_vin(uint16_t *mv) { return this->read_reg16(REG_VIN_L, mv); }
   bool read_5vinout(uint16_t *mv) { return this->read_reg16(REG_5VINOUT_L, mv); }
   bool read_adc(AdcChannel channel, uint16_t *value);
-  bool read_temperature_deci(uint16_t *deci_c) { return this->read_adc(ADC_CH_TEMP, deci_c); }
+  /// Read the internal chip temperature in whole degrees Celsius.
+  bool read_temperature_c(uint16_t *celsius) { return this->read_adc(ADC_CH_TEMP, celsius); }
 
   // ---- power source / wake source ----
-  bool get_power_source(PowerSource *src);
+  /// Read the valid power sources as a combination of PowerSource bits.
+  bool get_power_source(uint8_t *flags);
   bool get_wake_source(uint8_t *flags) { return this->read_reg(REG_WAKE_SRC, flags); }
 
   // ---- power rails / holds ----
